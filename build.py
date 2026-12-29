@@ -375,6 +375,8 @@ def construire():
                            {"src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
                  "shortcuts": [{"name": "Programme", "url": "/programme.html"}, {"name": "Carte", "url": "/carte.html"}, {"name": "Shop", "url": "/boutique.html"}]}
     (DIST / "manifest.webmanifest").write_text(json.dumps(manifeste, ensure_ascii=False, indent=1), "utf-8")
+    # page cachée de l'équipe (chiffrée, avec un code) : hors menu, hors sitemap
+    shutil.copytree(ICI / "equipe", DIST / "equipe")
     for lang in ("fr", "en"):
         PC.toutes_les_pages(lang)
     (DIST / "404.html").write_text(optimiser_images(PC.page_404()), "utf-8")
