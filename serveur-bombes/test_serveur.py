@@ -116,7 +116,7 @@ class T(unittest.TestCase):
         self.assertEqual(m2.etat("beta", m2.etat("beta")["v"]).keys(), {"v"})
 
     def test_reseau(self):
-        srv = s.ThreadingHTTPServer(("127.0.0.1", 0), s.poignee(self.m)); threading.Thread(target=srv.serve_forever, daemon=True).start()
+        srv = s.ThreadingHTTPServer(("127.0.0.1", 0), s.poignee(self.m, s.lit_page())); threading.Thread(target=srv.serve_forever, daemon=True).start()
         def va(u, d=None, h=None):
             r = urllib.request.Request(f"http://127.0.0.1:{srv.server_port}{u}", None if d is None else d if isinstance(d, bytes) else json.dumps(d).encode(), h or {})
             try:
@@ -130,6 +130,9 @@ class T(unittest.TestCase):
         self.assertIsNone(va("/sante", None, {"Origin": "https://mechant.example"})[2]["Access-Control-Allow-Origin"])
         self.assertEqual(va("/entrer", b"pas du json")[0], 400); self.assertEqual(va("/entrer", b"[1]")[0], 400); self.assertEqual(va("/ailleurs", {"a": 1})[0], 404)
         self.assertEqual(va("/ecrire", {"qui": "beta", "champs": {"l": {}}})[0], 401)
+        with urllib.request.urlopen(f"http://127.0.0.1:{srv.server_port}/") as x:
+            self.assertIn("text/html", x.headers["Content-Type"]); self.assertIn("Le mur à bombes", x.read().decode())
+        self.assertEqual(va("/page/../serveur.py")[0], 404); self.assertEqual(va("/serveur.py")[0], 404)
         srv.shutdown()
 
 

@@ -19,6 +19,18 @@ POTS_TEINTES = {"PANCRYTEX", "PANTEX 900"}
 TAILLES = {"2.5", "5", "15"}
 RE_CLE = re.compile(r"^(M:\d{3}(-\d)?|N:[\w .\-]{1,40}|P:P\d{1,3}|C:\d{9}|S:\d{4}:[A-Z0-9 ]{1,20}:[\d.]{1,4})$")
 MAX_CORPS = 200_000
+TYPES = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "png": "image/png"}
+
+
+def lit_page(dossier=os.path.join(os.path.dirname(os.path.abspath(__file__)), "page")):
+    """La même page que sur le site, servie aussi ici en secours. Polices et icône viennent du site."""
+    P = {}
+    for n in ("index.html", "app.js", "data.js", "serveur.js", "logo.png"):
+        with open(os.path.join(dossier, n), "rb") as f:
+            P["/" + n] = (TYPES[n.rsplit(".", 1)[1]], f.read())
+    t, b = P["/index.html"]
+    P["/"] = P["/index.html"] = (t, b.replace(b"/assets/", b"https://artmadastreetfestival.com/assets/"))
+    return P
 
 
 class Refus(Exception):
@@ -370,15 +382,17 @@ class Mur:
             return {"v": self.avance(), **rendu}
 
 
-def poignee(mur):
+def poignee(mur, page=None):
+    page = page or {}
+
     class Poignee(BaseHTTPRequestHandler):
         server_version, sys_version, timeout = "Mur", "", 20
 
         def log_message(self, *a):
             pass
 
-        def rend(self, code, corps=None):
-            b = json.dumps(corps, ensure_ascii=False).encode() if corps is not None else b""
+        def rend(self, code, corps=None, brut=None):
+            sorte, b = brut or ("application/json; charset=utf-8", json.dumps(corps, ensure_ascii=False).encode() if corps is not None else b"")
             self.send_response(code)
             o = self.headers.get("Origin")
             if o in ORIGINES:
@@ -387,7 +401,7 @@ def poignee(mur):
                 self.send_header("Access-Control-Allow-Methods", "GET, POST")
                 self.send_header("Access-Control-Max-Age", "86400")
             for k, v in (("Vary", "Origin"), ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff"),
-                         ("Content-Type", "application/json; charset=utf-8"), ("Content-Length", str(len(b)))):
+                         ("Content-Type", sorte), ("Content-Length", str(len(b)))):
                 self.send_header(k, v)
             self.end_headers()
             self.wfile.write(b)
@@ -427,6 +441,8 @@ def poignee(mur):
 
         def do_GET(self):
             u, _, q = self.path.partition("?")
+            if u in page:
+                return self.rend(200, brut=page[u])
             if u == "/sante":
                 return self.traite(lambda: {"ok": True, "neuf": mur.neuf()})
             if u == "/etat":
@@ -453,4 +469,4 @@ if __name__ == "__main__":
     le_mur = Mur(graine=os.environ.get("GRAINE"))
     port = int(os.environ.get("PORT", "8080"))
     print("Le Mur à Bombes écoute sur", port, flush=True)
-    ThreadingHTTPServer(("0.0.0.0", port), poignee(le_mur)).serve_forever()
+    ThreadingHTTPServer(("0.0.0.0", port), poignee(le_mur, lit_page())).serve_forever()
