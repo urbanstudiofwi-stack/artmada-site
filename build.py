@@ -377,6 +377,8 @@ def construire():
     (DIST / "manifest.webmanifest").write_text(json.dumps(manifeste, ensure_ascii=False, indent=1), "utf-8")
     # page cachée de l'équipe (chiffrée, avec un code) : hors menu, hors sitemap
     shutil.copytree(ICI / "equipe", DIST / "equipe")
+    # « Le Mur à Bombes » : choix des peintures par les artistes (code vérifié par serveur-bombes/), hors menu, hors sitemap
+    shutil.copytree(ICI / "bombes", DIST / "bombes")
     for lang in ("fr", "en"):
         PC.toutes_les_pages(lang)
     (DIST / "404.html").write_text(optimiser_images(PC.page_404()), "utf-8")
